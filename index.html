@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SaaS Kanban Workspace</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --bg: #F9FAFB;
+            --surface: #FFFFFF;
+            --text: #111827;
+            --text-light: #6B7280;
+            --border: #E5E7EB;
+            --danger: #EF4444;
+
+            --col-todo-bg: #E0F2FE;
+            --col-todo-text: #0284C7;
+            --col-prog-bg: #FFEDD5;
+            --col-prog-text: #C2410C;
+            --col-done-bg: #DCFCE7;
+            --col-done-text: #166534;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+        }
+
+        /* AUTH SCREEN */
+        #auth-screen {
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .auth-card {
+            background: var(--surface);
+            padding: 2.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .auth-card h2 {
+            margin-bottom: 1.5rem;
+            text-align: center;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .auth-tabs button {
+            flex: 1;
+            background: none;
+            border: none;
+            padding: 0.75rem;
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text-light);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .auth-tabs button.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-light);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem 1.5rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        /* APP LAYOUT */
+        #app-screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            flex-direction: column;
+        }
+
+        #invites-banner {
+            display: none;
+            background: #FEF3C7;
+            padding: 1rem;
+            border-bottom: 1px solid #FDE68A;
+        }
+
+        .app-body {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 280px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem 0;
+            overflow: hidden;
+        }
+
+        .brand {
+            padding: 0 1.5rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .nav-items {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .nav-item {
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: var(--text-light);
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .nav-item:hover,
+        .nav-item.active {
+            background: var(--bg);
+            color: var(--primary);
+            border-right: 3px solid var(--primary);
+        }
+
+        #team-container {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            max-height: 40%;
+        }
+
+        .team-section {
+            margin-top: auto;
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .team-section h4 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-light);
+            margin-bottom: 0.75rem;
+        }
+
+        #team-list {
+            overflow-y: auto;
+            max-height: 150px;
+        }
+
+        .team-member {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .add-member-form {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .add-member-form input {
+            flex: 1;
+            padding: 0.5rem;
+            border: 1px solid var(--border);
+            border-radius: 0.375rem;
+            font-size: 0.875rem;
+        }
+
+        .add-member-form button {
+            padding: 0.5rem 0.75rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 0.375rem;
+            cursor: pointer;
+        }
+
+        /* MAIN CONTENT */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            height: 70px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            flex-shrink: 0;
+        }
+
+        .ws-switcher-container {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .ws-switcher-container select {
+            padding: 0.5rem;
+            border: 1px solid var(--border);
+            border-radius: 0.375rem;
+            font-size: 1rem;
+            font-weight: 500;
+            outline: none;
+        }
+
+        .header-user {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logout-btn {
+            color: var(--text-light);
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: color 0.2s;
+        }
+
+        .logout-btn:hover {
+            color: var(--danger);
+        }
+
+        /* BOARD AREA */
+        .board {
+            flex: 1;
+            padding: 2rem;
+            display: flex;
+            gap: 1.5rem;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        .column {
+            width: 320px;
+            min-width: 320px;
+            background: var(--bg);
+            border-radius: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            max-height: 100%;
+        }
+
+        .column-header {
+            padding: 1rem;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 0.75rem 0.75rem 0 0;
+        }
+
+        .col-count {
+            padding: 0.125rem 0.625rem;
+            border-radius: 1rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        #col-todo .column-header {
+            background: var(--col-todo-bg);
+            color: var(--col-todo-text);
+        }
+
+        #col-todo .col-count {
+            background: #bae6fd;
+            color: #0369a1;
+        }
+
+        #col-in-progress .column-header {
+            background: var(--col-prog-bg);
+            color: var(--col-prog-text);
+        }
+
+        #col-in-progress .col-count {
+            background: #fed7aa;
+            color: #c2410c;
+        }
+
+        #col-done .column-header {
+            background: var(--col-done-bg);
+            color: var(--col-done-text);
+        }
+
+        #col-done .col-count {
+            background: #bbf7d0;
+            color: #15803d;
+        }
+
+        .task-list {
+            flex: 1;
+            padding: 1rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            min-height: 150px;
+            transition: background-color 0.3s;
+        }
+
+        /* TASK CARD */
+        .task-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            padding: 1.25rem;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+            cursor: grab;
+            position: relative;
+            animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: transform 0.2s, box-shadow 0.2s, background-color 0.3s, border-color 0.3s;
+        }
+
+        .task-card:hover {
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.05);
+            transform: translateY(-2px);
+            border-color: var(--primary);
+        }
+
+        .task-card.task-done {
+            background-color: var(--col-done-bg);
+            border-color: var(--col-done-text);
+        }
+
+        .task-card.task-done .task-title {
+            color: var(--col-done-text);
+            text-decoration: line-through;
+        }
+
+        .task-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+            font-size: 0.95rem;
+            padding-right: 1.5rem;
+            transition: color 0.3s;
+        }
+
+        .task-desc {
+            font-size: 0.875rem;
+            color: var(--text-light);
+            margin-bottom: 1rem;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .task-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--text-light);
+            border-top: 1px solid var(--border);
+            padding-top: 0.75rem;
+        }
+
+        .task-assignee {
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+        }
+
+        .task-deadline {
+            background: var(--bg);
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.375rem;
+        }
+
+        .del-task {
+            position: absolute;
+            top: 1.25rem;
+            right: 1rem;
+            color: var(--text-light);
+            cursor: pointer;
+            opacity: 0;
+            transition: all 0.2s;
+        }
+
+        .task-card:hover .del-task {
+            opacity: 1;
+        }
+
+        .del-task:hover {
+            color: var(--danger);
+        }
+
+        /* STATS CARD & PROGRESS (DASHBOARD) */
+        .stats-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        .progress-circle {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: conic-gradient(var(--primary) 0%, var(--border) 0%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .progress-circle::before {
+            content: "";
+            position: absolute;
+            inset: 8px;
+            background: var(--surface);
+            border-radius: 50%;
+        }
+
+        .progress-circle span {
+            position: relative;
+            z-index: 1;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        /* MODALS */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(17, 24, 39, 0.5);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .modal {
+            background: var(--surface);
+            width: 100%;
+            max-width: 500px;
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .modal h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+        }
+
+        .close-modal {
+            position: absolute;
+            right: 2rem;
+            top: 2rem;
+            cursor: pointer;
+            font-size: 1.25rem;
+            color: var(--text-light);
+            transition: color 0.2s;
+        }
+
+        .close-modal:hover {
+            color: var(--text);
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: scale(0.95);
+                opacity: 0.5;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- AUTH SCREEN -->
+    <div id="auth-screen">
+        <div class="auth-card">
+            <h2>KanbanPro</h2>
+            <div class="auth-tabs">
+                <button class="active" onclick="setAuthTab('login')">Login</button>
+                <button onclick="setAuthTab('signup')">Sign Up</button>
+            </div>
+            <form id="auth-form">
+                <div class="form-group" id="name-group" style="display:none;">
+                    <label>Full Name</label>
+                    <input type="text" id="auth-name" class="form-control" placeholder="John Doe">
+                </div>
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="auth-email" class="form-control" required placeholder="john@example.com">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="auth-password" class="form-control" required placeholder="••••••••">
+                </div>
+                <div id="auth-error"
+                    style="color:var(--danger); font-size:0.875rem; margin-bottom:1rem; font-weight:500;"></div>
+                <button type="submit" class="btn btn-block" id="auth-submit-btn">Login</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- APP LAYOUT -->
+    <div id="app-screen">
+        <div id="invites-banner">
+            <div id="invites-list"></div>
+        </div>
+
+        <div class="app-body">
+            <div class="sidebar">
+                <div class="brand"><i class="fa-solid fa-layer-group"></i> KanbanPro</div>
+                <div class="nav-items">
+                    <div class="nav-item active" id="nav-board" onclick="switchView('board')"><i
+                            class="fa-solid fa-chess-board"></i> Board</div>
+                    <div class="nav-item" id="nav-my-tasks" onclick="switchView('my-tasks')"><i
+                            class="fa-solid fa-list-check"></i> My Tasks</div>
+                    <div class="nav-item" id="nav-deadlines" onclick="switchView('deadlines')"><i
+                            class="fa-solid fa-calendar-xmark"></i> Deadlines</div>
+                    <div class="nav-item" id="nav-productivity" onclick="switchView('productivity')"><i
+                            class="fa-solid fa-chart-pie"></i> Productivity</div>
+                </div>
+
+                <div id="team-container" style="display: none;">
+                    <div class="team-section">
+                        <h4>Team Members</h4>
+                        <div id="team-list"></div>
+                        <form class="add-member-form" id="add-member-form" onsubmit="handleInvite(event)">
+                            <input type="email" id="new-member-name" placeholder="Invite via email..." required>
+                            <button type="submit"><i class="fa-solid fa-paper-plane"></i></button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="main-content">
+                <div class="header">
+                    <div class="ws-switcher-container">
+                        <span style="font-weight:600; color:var(--text-light);">Workspace</span>
+                        <select id="workspace-switcher" onchange="switchWorkspace()"></select>
+                        <button class="btn" style="padding: 0.5rem 1rem;" onclick="showCreateWsModal()"><i
+                                class="fa-solid fa-plus"></i></button>
+                    </div>
+                    <div class="header-user">
+                        <button class="btn" style="padding: 0.5rem 1rem;" onclick="openTaskModal()"><i
+                                class="fa-solid fa-plus"></i> New Task</button>
+                        <div class="avatar" id="user-avatar" style="width: 36px; height: 36px; font-size: 1rem;">U</div>
+                        <div style="display: flex; flex-direction: column;">
+                            <span id="user-name-display" style="font-weight: 500; font-size: 0.875rem;">User</span>
+                            <span class="logout-btn" onclick="logout()">Logout</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEWS -->
+                <div class="board" id="board-view">
+                    <div class="column" id="col-todo">
+                        <div class="column-header">
+                            <span>To Do</span>
+                            <span class="col-count" id="count-todo">0</span>
+                        </div>
+                        <div class="task-list" data-status="todo" ondragover="allowDrop(event)" ondrop="drop(event)">
+                        </div>
+                    </div>
+                    <div class="column" id="col-in-progress">
+                        <div class="column-header">
+                            <span>In Progress</span>
+                            <span class="col-count" id="count-in-progress">0</span>
+                        </div>
+                        <div class="task-list" data-status="in-progress" ondragover="allowDrop(event)"
+                            ondrop="drop(event)"></div>
+                    </div>
+                    <div class="column" id="col-done">
+                        <div class="column-header">
+                            <span>Done</span>
+                            <span class="col-count" id="count-done">0</span>
+                        </div>
+                        <div class="task-list" data-status="done" ondragover="allowDrop(event)" ondrop="drop(event)">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="my-tasks-view" style="display: none; padding: 2rem; overflow-y: auto; flex: 1;">
+                    <h2 style="margin-bottom: 1.5rem; font-weight: 600;">My Tasks</h2>
+                    <div id="my-tasks-list" style="display: flex; flex-direction: column; gap: 1rem; max-width: 800px;">
+                    </div>
+                </div>
+
+                <div id="deadlines-view" style="display: none; padding: 2rem; overflow-y: auto; flex: 1;">
+                    <h2 style="margin-bottom: 1.5rem; font-weight: 600;">Upcoming Deadlines</h2>
+                    <div id="deadlines-list"
+                        style="display: flex; flex-direction: column; gap: 1rem; max-width: 800px;"></div>
+                </div>
+
+                <div id="productivity-view" style="display: none; padding: 2rem; overflow-y: auto; flex: 1;">
+                    <h2 style="margin-bottom: 1.5rem; font-weight: 600;">Productivity Dashboard</h2>
+                    <div
+                        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; max-width: 1000px;">
+                        <div class="stats-card">
+                            <h3
+                                style="color: var(--text-light); font-size: 0.875rem; text-transform: uppercase; margin-bottom: 1rem;">
+                                Progress</h3>
+                            <div class="progress-circle" id="progress-circle">
+                                <span id="progress-text">0%</span>
+                            </div>
+                        </div>
+                        <div class="stats-card">
+                            <h3
+                                style="color: var(--text-light); font-size: 0.875rem; text-transform: uppercase; margin-bottom: 1rem;">
+                                Total Tasks</h3>
+                            <div id="stat-total" style="font-size: 2.5rem; font-weight: 700; color: var(--text);">0
+                            </div>
+                        </div>
+                        <div class="stats-card">
+                            <h3
+                                style="color: var(--text-light); font-size: 0.875rem; text-transform: uppercase; margin-bottom: 1rem;">
+                                Completed</h3>
+                            <div id="stat-completed"
+                                style="font-size: 2.5rem; font-weight: 700; color: var(--col-done-text);">0</div>
+                        </div>
+                        <div class="stats-card">
+                            <h3
+                                style="color: var(--text-light); font-size: 0.875rem; text-transform: uppercase; margin-bottom: 1rem;">
+                                Pending</h3>
+                            <div id="stat-pending"
+                                style="font-size: 2.5rem; font-weight: 700; color: var(--col-prog-text);">0</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- CREATE WORKSPACE MODAL -->
+    <div class="modal-overlay" id="create-ws-modal">
+        <div class="modal" style="position:relative;">
+            <i class="fa-solid fa-xmark close-modal" onclick="closeWsModal()"></i>
+            <h3>Create Workspace</h3>
+            <form onsubmit="handleCreateWs(event)">
+                <div class="form-group">
+                    <label>Workspace Name</label>
+                    <input type="text" id="ws-name" class="form-control" required placeholder="e.g. Engineering Team">
+                </div>
+                <div class="form-group">
+                    <label>Type</label>
+                    <select id="ws-type" class="form-control">
+                        <option value="personal">Personal (Private)</option>
+                        <option value="team">Team (Collaborative)</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-block" style="margin-top:1rem;">Create</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- TASK MODAL -->
+    <div class="modal-overlay" id="task-modal">
+        <div class="modal" style="position:relative;">
+            <i class="fa-solid fa-xmark close-modal" onclick="closeTaskModal()"></i>
+            <h3>Create New Task</h3>
+            <form id="task-form">
+                <div class="form-group">
+                    <label>Task Title</label>
+                    <input type="text" id="task-title" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="task-desc" class="form-control" rows="3" required></textarea>
+                </div>
+                <div id="team-fields" style="display: none; gap: 1rem;">
+                    <div class="form-group" style="flex: 1;">
+                        <label>Assignee</label>
+                        <select id="task-assignee" class="form-control">
+                            <option value="">Unassigned</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label>Deadline</label>
+                        <input type="date" id="task-deadline" class="form-control">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-block" style="margin-top: 1rem;">Create Task</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- FIREBASE SCRIPTS (V8 Compat) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+    <script>
+        // ==========================================
+        // BACKEND CONFIGURATION
+        // ==========================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyCv-5X0KQeHyqgkjjWR1YqP0OQFXws4lPA",
+            authDomain: "kanban-board-abc2b.firebaseapp.com",
+            projectId: "kanban-board-abc2b",
+            storageBucket: "kanban-board-abc2b.firebasestorage.app",
+            messagingSenderId: "92818183623",
+            appId: "1:92818183623:web:2fea0a544997eb2d0575e2",
+        };
+
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // ==========================================
+        // APP STATE
+        // ==========================================
+        let currentUser = null;
+        let workspaces = [];
+        let currentWorkspaceId = null;
+        let state = { tasks: [], teamMembers: [] };
+        let tasksUnsubscribe = null;
+        let workspacesUnsubscribe = null;
+        let currentView = 'board';
+
+        // ==========================================
+        // AUTHENTICATION
+        // ==========================================
+        let authMode = 'login';
+        function setAuthTab(mode) {
+            authMode = mode;
+            document.querySelectorAll('.auth-tabs button').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('name-group').style.display = mode === 'signup' ? 'block' : 'none';
+            document.getElementById('auth-submit-btn').innerText = mode === 'signup' ? 'Sign Up' : 'Login';
+            document.getElementById('auth-error').innerText = '';
+        }
+
+        document.getElementById('auth-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value;
+            const pwd = document.getElementById('auth-password').value;
+            const errEl = document.getElementById('auth-error');
+
+            try {
+                errEl.innerText = 'Processing...';
+                if (authMode === 'signup') {
+                    const name = document.getElementById('auth-name').value;
+                    const res = await auth.createUserWithEmailAndPassword(email, pwd);
+                    await res.user.updateProfile({ displayName: name });
+                    await db.collection('users').doc(res.user.uid).set({ email, name, uid: res.user.uid });
+                } else {
+                    await auth.signInWithEmailAndPassword(email, pwd);
+                }
+            } catch (err) {
+                errEl.innerText = err.message;
+            }
+        });
+
+        function logout() { auth.signOut(); }
+
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                currentUser = user;
+                const name = user.displayName || user.email.split('@')[0];
+                document.getElementById('user-name-display').innerText = name;
+                document.getElementById('user-avatar').innerText = name.charAt(0).toUpperCase();
+                document.getElementById('auth-screen').style.display = 'none';
+                document.getElementById('app-screen').style.display = 'flex';
+
+                loadInvites();
+                loadWorkspaces();
+            } else {
+                currentUser = null;
+                document.getElementById('auth-screen').style.display = 'flex';
+                document.getElementById('app-screen').style.display = 'none';
+                if (workspacesUnsubscribe) workspacesUnsubscribe();
+                if (tasksUnsubscribe) tasksUnsubscribe();
+            }
+        });
+
+        // ==========================================
+        // NAVIGATION VIEWS
+        // ==========================================
+        function switchView(viewName) {
+            currentView = viewName;
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.getElementById(`nav-${viewName}`).classList.add('active');
+
+            document.getElementById('board-view').style.display = viewName === 'board' ? 'flex' : 'none';
+            document.getElementById('my-tasks-view').style.display = viewName === 'my-tasks' ? 'block' : 'none';
+            document.getElementById('deadlines-view').style.display = viewName === 'deadlines' ? 'block' : 'none';
+            document.getElementById('productivity-view').style.display = viewName === 'productivity' ? 'block' : 'none';
+
+            renderAllViews();
+        }
+
+        // ==========================================
+        // WORKSPACES & COLLABORATION
+        // ==========================================
+        function loadWorkspaces() {
+            if (workspacesUnsubscribe) workspacesUnsubscribe();
+            workspacesUnsubscribe = db.collection('workspaces')
+                .where('members', 'array-contains', currentUser.uid)
+                .onSnapshot(snap => {
+                    workspaces = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+                    if (workspaces.length === 0) {
+                        db.collection('workspaces').add({
+                            name: 'Personal Board', type: 'personal',
+                            owner: currentUser.uid, members: [currentUser.uid],
+                            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                        });
+                        return;
+                    }
+
+                    const switcher = document.getElementById('workspace-switcher');
+                    switcher.innerHTML = workspaces.map(w => `<option value="${w.id}">${w.name} (${w.type})</option>`).join('');
+
+                    if (!currentWorkspaceId || !workspaces.find(w => w.id === currentWorkspaceId)) {
+                        switchWorkspace(workspaces[0].id);
+                    } else {
+                        switcher.value = currentWorkspaceId;
+                    }
+                });
+        }
+
+        function switchWorkspace(id) {
+            currentWorkspaceId = id || document.getElementById('workspace-switcher').value;
+            document.getElementById('workspace-switcher').value = currentWorkspaceId;
+
+            if (tasksUnsubscribe) tasksUnsubscribe();
+            tasksUnsubscribe = db.collection('tasks')
+                .where('workspaceId', '==', currentWorkspaceId)
+                .onSnapshot(snap => {
+                    state.tasks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    renderAllViews();
+                });
+
+            const ws = workspaces.find(w => w.id === currentWorkspaceId);
+            if (ws && ws.type === 'team') {
+                document.getElementById('team-container').style.display = 'flex';
+                document.getElementById('team-fields').style.display = 'flex';
+                loadTeamMembers(ws.members);
+            } else {
+                document.getElementById('team-container').style.display = 'none';
+                document.getElementById('team-fields').style.display = 'none';
+                state.teamMembers = [];
+                renderAllViews();
+            }
+        }
+
+        async function loadTeamMembers(memberIds) {
+            const list = document.getElementById('team-list');
+            list.innerHTML = 'Loading...';
+            try {
+                const users = await Promise.all(memberIds.map(uid => db.collection('users').doc(uid).get()));
+                let html = '', optionsHtml = '';
+                state.teamMembers = [];
+
+                users.forEach(uDoc => {
+                    if (uDoc.exists) {
+                        const data = uDoc.data();
+                        state.teamMembers.push(data);
+                        const init = data.name ? data.name.charAt(0).toUpperCase() : '?';
+                        html += `<div class="team-member"><div class="avatar">${init}</div><span>${data.name}</span></div>`;
+                        optionsHtml += `<option value="${data.uid}">${data.name}</option>`;
+                    }
+                });
+                list.innerHTML = html;
+                document.getElementById('task-assignee').innerHTML = '<option value="">Unassigned</option>' + optionsHtml;
+                renderAllViews();
+            } catch (err) { console.error(err); }
+        }
+
+        function showCreateWsModal() { document.getElementById('create-ws-modal').style.display = 'flex'; }
+        function closeWsModal() { document.getElementById('create-ws-modal').style.display = 'none'; }
+
+        async function handleCreateWs(e) {
+            e.preventDefault();
+            await db.collection('workspaces').add({
+                name: document.getElementById('ws-name').value,
+                type: document.getElementById('ws-type').value,
+                owner: currentUser.uid, members: [currentUser.uid],
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            closeWsModal();
+            document.getElementById('ws-name').value = '';
+        }
+
+        // ==========================================
+        // INVITES SYSTEM
+        // ==========================================
+        function loadInvites() {
+            db.collection('invites')
+                .where('email', '==', currentUser.email)
+                .where('status', '==', 'pending')
+                .onSnapshot(snap => {
+                    const invites = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    const banner = document.getElementById('invites-banner');
+                    if (invites.length === 0) { banner.style.display = 'none'; return; }
+
+                    banner.style.display = 'block';
+                    document.getElementById('invites-list').innerHTML = invites.map(inv => `
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem; color:#92400E;">
+                        <span>You've been invited to join the <strong>${inv.workspaceName}</strong> workspace.</span>
+                        <div style="display:flex; gap:0.5rem;">
+                           <button class="btn" style="padding:0.25rem 0.75rem; background:var(--primary);" onclick="acceptInvite('${inv.id}', '${inv.workspaceId}')">Accept</button>
+                           <button class="btn" style="padding:0.25rem 0.75rem; background:transparent; color:var(--text); border:1px solid #D97706;" onclick="declineInvite('${inv.id}')">Decline</button>
+                        </div>
+                    </div>
+                `).join('');
+                });
+        }
+
+        async function handleInvite(e) {
+            e.preventDefault();
+            const email = document.getElementById('new-member-name').value.trim();
+            const ws = workspaces.find(w => w.id === currentWorkspaceId);
+            if (ws.owner !== currentUser.uid) { alert("Only the workspace owner can invite members."); return; }
+
+            await db.collection('invites').add({
+                workspaceId: currentWorkspaceId, workspaceName: ws.name, email: email, status: 'pending',
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            document.getElementById('new-member-name').value = '';
+            alert("Invite sent!");
+        }
+
+        async function acceptInvite(inviteId, wsId) {
+            await db.collection('workspaces').doc(wsId).update({ members: firebase.firestore.FieldValue.arrayUnion(currentUser.uid) });
+            await db.collection('invites').doc(inviteId).update({ status: 'accepted' });
+        }
+        async function declineInvite(inviteId) {
+            await db.collection('invites').doc(inviteId).update({ status: 'declined' });
+        }
+
+        // ==========================================
+        // TASKS & RENDER LOGIC
+        // ==========================================
+        function openTaskModal() {
+            document.getElementById('task-form').reset();
+            document.getElementById('task-modal').style.display = 'flex';
+        }
+        function closeTaskModal() { document.getElementById('task-modal').style.display = 'none'; }
+
+        document.getElementById('task-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await db.collection('tasks').add({
+                workspaceId: currentWorkspaceId,
+                title: document.getElementById('task-title').value,
+                desc: document.getElementById('task-desc').value,
+                status: 'todo',
+                assignee: document.getElementById('task-assignee').value || null,
+                deadline: document.getElementById('task-deadline').value || null,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            closeTaskModal();
+        });
+
+        async function deleteTask(id) { await db.collection('tasks').doc(id).delete(); }
+
+        function createTaskHtml(t) {
+            let metaHtml = '', assigneeHtml = '', deadlineHtml = '';
+            if (t.assignee) {
+                const member = state.teamMembers.find(m => m.uid === t.assignee);
+                const name = member ? member.name : 'User';
+                assigneeHtml = `<div class="task-assignee"><div class="avatar" style="width:18px;height:18px;font-size:9px;">${name.charAt(0).toUpperCase()}</div> ${name}</div>`;
+            }
+            if (t.deadline) deadlineHtml = `<div class="task-deadline">${t.deadline}</div>`;
+            if (assigneeHtml || deadlineHtml) metaHtml = `<div class="task-meta">${assigneeHtml}${deadlineHtml}</div>`;
+
+            const isDone = t.status === 'done';
+            const doneClass = isDone ? 'task-done' : '';
+
+            return `
+            <div class="task-card ${doneClass}" draggable="true" ondragstart="drag(event, '${t.id}')">
+                <i class="fa-solid fa-trash del-task" onclick="deleteTask('${t.id}')"></i>
+                <div class="task-title">${t.title}</div>
+                <div class="task-desc">${t.desc}</div>
+                ${metaHtml}
+            </div>
+            `;
+        }
+
+        function renderAllViews() {
+            // 1. Board View
+            ['todo', 'in-progress', 'done'].forEach(status => {
+                const listEl = document.querySelector(`.task-list[data-status="${status}"]`);
+                if (!listEl) return;
+                const filteredTasks = state.tasks.filter(t => t.status === status);
+                document.getElementById(`count-${status}`).innerText = filteredTasks.length;
+                listEl.innerHTML = filteredTasks.map(t => createTaskHtml(t)).join('');
+            });
+
+            // 2. My Tasks
+            const myTasksEl = document.getElementById('my-tasks-list');
+            if (myTasksEl) {
+                const myTasks = state.tasks.filter(t => t.assignee === currentUser.uid);
+                myTasksEl.innerHTML = myTasks.length ? myTasks.map(t => createTaskHtml(t)).join('') : '<p style="color:var(--text-light);">No tasks assigned to you.</p>';
+            }
+
+            // 3. Deadlines
+            const deadlinesEl = document.getElementById('deadlines-list');
+            if (deadlinesEl) {
+                const upcoming = state.tasks.filter(t => t.deadline).sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
+                deadlinesEl.innerHTML = upcoming.length ? upcoming.map(t => createTaskHtml(t)).join('') : '<p style="color:var(--text-light);">No tasks with deadlines.</p>';
+            }
+
+            // 4. Productivity Dashboard
+            const total = state.tasks.length;
+            const completed = state.tasks.filter(t => t.status === 'done').length;
+            const pending = total - completed;
+            const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+            document.getElementById('stat-total').innerText = total;
+            document.getElementById('stat-completed').innerText = completed;
+            document.getElementById('stat-pending').innerText = pending;
+
+            document.getElementById('progress-circle').style.background = `conic-gradient(var(--primary) ${percent}%, var(--border) ${percent}%)`;
+            document.getElementById('progress-text').innerText = `${percent}%`;
+        }
+
+        function drag(ev, id) { ev.dataTransfer.setData("text", id); }
+        function allowDrop(ev) { ev.preventDefault(); }
+
+        function drop(ev) {
+            ev.preventDefault();
+            const id = ev.dataTransfer.getData("text");
+            let target = ev.target;
+            while (target && !target.classList.contains('task-list')) target = target.parentElement;
+            if (target && target.classList.contains('task-list')) {
+                const newStatus = target.getAttribute('data-status');
+                db.collection('tasks').doc(id).update({ status: newStatus });
+                if (newStatus === 'done') {
+                    showConfetti();
+                }
+            }
+        }
+
+        // ==========================================
+        // UX EFFECTS
+        // ==========================================
+        function showConfetti() {
+            const colors = ['#4F46E5', '#10B981', '#F59E0B', '#EF4444', '#EC4899'];
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.style.position = 'fixed';
+                confetti.style.width = '8px';
+                confetti.style.height = '8px';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.top = '-10px';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.opacity = Math.random() + 0.5;
+                confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+                confetti.style.zIndex = '9999';
+                confetti.style.pointerEvents = 'none';
+
+                const duration = Math.random() * 2 + 2;
+                confetti.style.animation = `fall ${duration}s linear forwards`;
+
+                document.body.appendChild(confetti);
+
+                setTimeout(() => confetti.remove(), duration * 1000);
+            }
+        }
+    </script>
+</body>
+
+</html>
